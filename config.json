@@ -1,0 +1,21 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "max_candidates": 42,
+  "feeds": [
+    ["BBC World", "국제정세", "https://feeds.bbci.co.uk/news/world/rss.xml"],
+    ["연합뉴스", "국제정세", "https://www.yna.co.kr/rss/news.xml"],
+    ["The Guardian", "국제정세", "https://www.theguardian.com/world/rss"],
+    ["BBC Business", "경제·금융", "https://feeds.bbci.co.uk/news/business/rss.xml"],
+    ["한국은행", "경제·금융", "https://www.bok.or.kr/portal/bbs/P0000559/news.rss"],
+    ["OpenAI", "AI·테크", "https://openai.com/news/rss.xml"],
+    ["Google DeepMind", "AI·테크", "https://deepmind.google/blog/rss.xml"],
+    ["The Verge", "AI·테크", "https://www.theverge.com/rss/index.xml"],
+    ["TechCrunch", "프로덕트·비즈니스", "https://techcrunch.com/feed/"],
+    ["Guardian Business", "프로덕트·비즈니스", "https://www.theguardian.com/business/rss"],
+    ["The Art Newspaper", "예술·문화", "https://www.theartnewspaper.com/rss"],
+    ["Dezeen", "예술·문화", "https://www.dezeen.com/feed/"],
+    ["Guardian Society", "인문학·사회", "https://www.theguardian.com/society/rss"],
+    ["국토교통부 검색", "부동산·주거", "https://news.google.com/rss/search?q=site%3Amolit.go.kr+%EB%B6%80%EB%8F%99%EC%82%B0&hl=ko&gl=KR&ceid=KR%3Ako"],
+    ["서울시 검색", "부동산·주거", "https://news.google.com/rss/search?q=site%3Aseoul.go.kr+%EC%A3%BC%EA%B1%B0&hl=ko&gl=KR&ceid=KR%3Ako"]
+  ]
+}
