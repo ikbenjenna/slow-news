@@ -23,3 +23,13 @@ class Tests(unittest.TestCase):
     def test_japan_limit(self):
         rows=[dict(self.row,id=i,category='Japan Today') for i in ('a','b')]
         with self.assertRaises(ValueError): validate([dict(self.item,id=i,category='Japan Today') for i in ('a','b')],rows)
+
+    def test_length_tolerance(self):
+        item=dict(self.item,title='가'*35,summary='가'*145)
+        self.assertEqual(len(validate([item],[self.row])),1)
+    def test_skip_bad_length(self):
+        other=dict(self.row,id='b')
+        bad=dict(self.item,id='b',summary='짧음')
+        self.assertEqual(len(validate([bad,self.item],[self.row,other])),1)
+    def test_all_invalid(self):
+        with self.assertRaises(ValueError): validate([dict(self.item,summary='짧음')],[self.row])

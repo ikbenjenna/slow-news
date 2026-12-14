@@ -2,7 +2,7 @@ import argparse, calendar, datetime as dt, html, json, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.request import Request, urlopen
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from difflib import SequenceMatcher
 from html.parser import HTMLParser
@@ -45,7 +45,7 @@ def fetch_feed(feed, day):
             if normalize(summary)==normalize(title): continue
             if not title or len(summary)<65 or not safe_url(link): continue
             source=clean(entry.get('source',{}).get('title')) or name
-            rows.append(dict(id=hashlib.sha256(link.encode()).hexdigest()[:16],category=category,source=source,url=link,published_at=published.isoformat(),title=title[:250],description=summary[:1800]))
+            rows.append(dict(id=hashlib.sha256(link.encode()).hexdigest()[:16],category=category,source=source,url=link,published_at=published.isoformat(),title=title[:250],description=summary[:1400]))
         print(f'{name}: RSS parsed ({len(parsed.entries)} entries), {len(rows)} eligible candidates',flush=True)
         return rows,True
     except Exception as exc:
@@ -88,7 +88,12 @@ def edit(rows, model):
             break
         except HTTPError as exc:
             if exc.code not in (429,500,502,503,504) or attempt==2: raise RuntimeError(f'Gemini HTTP {exc.code}') from None
-            time.sleep(10*(attempt+1))
+            delay = 30 * (2 ** attempt)
+            print(f'Gemini HTTP {exc.code}; retry in {delay}s', flush=True)
+            time.sleep(delay)
+        except (URLError, TimeoutError) as exc:
+            if attempt==2: raise RuntimeError('Gemini network unavailable') from None
+            time.sleep(30 * (2 ** attempt))
     print('Gemini usage:',json.dumps(result.get('usageMetadata',{})))
     text=''.join(p.get('text','') for p in result['candidates'][0]['content']['parts'] if not p.get('thought'))
     return json.loads(text)
@@ -100,12 +105,21 @@ def validate(output, rows):
         if not isinstance(item,dict): raise ValueError('invalid item')
         id=item.get('id'); cat=item.get('category'); title=item.get('title'); summary=item.get('summary')
         if not isinstance(id,str) or id not in by_id or id in used or cat not in CATEGORIES: raise ValueError('invalid source or category')
-        if not isinstance(title,str) or not isinstance(summary,str) or not 1<=len(title)<=32 or not 60<=len(summary)<=140: raise ValueError('invalid article length')
+        if not isinstance(title,str) or not isinstance(summary,str): raise ValueError('invalid article text type')
+        title=' '.join(title.split()); summary=' '.join(summary.split())
+        if not 1<=len(title)<=42 or not 45<=len(summary)<=180:
+            print(f'Skipping article {id}: title={len(title)}, summary={len(summary)}', flush=True)
+            continue
+        if len(summary)>140:
+            # Prefer complete sentences; never truncate in the middle of a fact.
+            ends=[m.end() for m in re.finditer(r'[.!?。！？](?=\s|$)',summary) if 60<=m.end()<=140]
+            if ends: summary=summary[:ends[-1]]
         if not re.search('[가-힣]',title+summary) or any(ch in title+summary for ch in '\r\n<>'): raise ValueError('invalid article text')
         used.add(id); r=by_id[id]
         if (cat=='Japan Today') != (r['category']=='Japan Today'): raise ValueError('invalid Japan source')
         if cat=='Japan Today' and any(a['category']==cat for a in result): raise ValueError('maximum one Japan story')
         result.append(dict(category=cat,title=title,summary=summary,source=r['source'],url=r['url'],published_at=r['published_at']))
+    if not result: raise ValueError('No valid articles; previous deployment remains unchanged')
     # Conservative estimate for the 698px-wide 21px Korean body text area.
     import math
     import unicodedata
@@ -118,6 +132,7 @@ def validate(output, rows):
         choices=[i for i,a in enumerate(result) if a['category']!='Japan Today' and counts[a['category']]>1] or [i for i,a in enumerate(result) if a['category']!='Japan Today']
         if not choices: break
         result.pop(choices[-1])
+    if sum(map(height,result))>860: raise ValueError('Edition exceeds estimated screen budget')
     return sorted(result,key=lambda x:CATEGORIES.index(x['category']))
 
 def render(edition, out):
@@ -139,7 +154,15 @@ def main():
     rows=shortlist([r for batch,ok in batches for r in batch],config['max_candidates']); print(f'Feeds successful: {sum(ok for _,ok in batches)}/{len(batches)}; shortlist: {len(rows)}')
     if args.collect_only: return
     if not rows: raise RuntimeError('No eligible news; previous deployment remains unchanged')
-    model=os.environ.get('GEMINI_MODEL') or config['model']; articles=validate(edit(rows,model),rows)
+    model=os.environ.get('GEMINI_MODEL') or config['model']
+    models=list(dict.fromkeys([model]+config.get('fallback_models',[])))
+    for i, candidate in enumerate(models):
+        try:
+            articles=validate(edit(rows,candidate),rows)
+            break
+        except RuntimeError as exc:
+            if str(exc) not in ('Gemini HTTP 429','Gemini HTTP 500','Gemini HTTP 502','Gemini HTTP 503','Gemini HTTP 504','Gemini network unavailable') or i==len(models)-1: raise
+            print('Primary model unavailable; trying configured fallback',flush=True)
     edition=dict(schema_version=1,edition_date=(day+dt.timedelta(days=1)).isoformat(),news_date=day.isoformat(),generated_at=dt.datetime.now(KST).isoformat(),articles=articles)
     render(edition,Path(args.output))
 if __name__=='__main__': main()

@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.5-flash-lite",
-  "max_candidates": 48,
+  "max_candidates": 20,
   "feeds": [
     [
       "한국경제",
@@ -137,5 +137,6 @@
       "Japan Today",
       "https://www.nikkei.com/rss/top.rdf"
     ]
-  ]
+  ],
+  "fallback_models": []
 }
