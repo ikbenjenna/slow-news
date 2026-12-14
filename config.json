@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.5-flash-lite",
-  "max_candidates": 20,
+  "max_candidates": 48,
   "feeds": [
     [
       "한국경제",
@@ -138,5 +138,6 @@
       "https://www.nikkei.com/rss/top.rdf"
     ]
   ],
-  "fallback_models": []
+  "fallback_models": [],
+  "history_base_url": "https://ikbenjenna.github.io/slow-news"
 }
