@@ -1,21 +1,141 @@
 {
   "model": "gemini-3.5-flash-lite",
-  "max_candidates": 42,
+  "max_candidates": 48,
   "feeds": [
-    ["BBC World", "국제정세", "https://feeds.bbci.co.uk/news/world/rss.xml"],
-    ["연합뉴스", "국제정세", "https://www.yna.co.kr/rss/news.xml"],
-    ["The Guardian", "국제정세", "https://www.theguardian.com/world/rss"],
-    ["BBC Business", "경제·금융", "https://feeds.bbci.co.uk/news/business/rss.xml"],
-    ["한국은행", "경제·금융", "https://www.bok.or.kr/portal/bbs/P0000559/news.rss"],
-    ["OpenAI", "AI·테크", "https://openai.com/news/rss.xml"],
-    ["Google DeepMind", "AI·테크", "https://deepmind.google/blog/rss.xml"],
-    ["The Verge", "AI·테크", "https://www.theverge.com/rss/index.xml"],
-    ["TechCrunch", "프로덕트·비즈니스", "https://techcrunch.com/feed/"],
-    ["Guardian Business", "프로덕트·비즈니스", "https://www.theguardian.com/business/rss"],
-    ["The Art Newspaper", "예술·문화", "https://www.theartnewspaper.com/rss"],
-    ["Dezeen", "예술·문화", "https://www.dezeen.com/feed/"],
-    ["Guardian Society", "인문학·사회", "https://www.theguardian.com/society/rss"],
-    ["국토교통부 검색", "부동산·주거", "https://news.google.com/rss/search?q=site%3Amolit.go.kr+%EB%B6%80%EB%8F%99%EC%82%B0&hl=ko&gl=KR&ceid=KR%3Ako"],
-    ["서울시 검색", "부동산·주거", "https://news.google.com/rss/search?q=site%3Aseoul.go.kr+%EC%A3%BC%EA%B1%B0&hl=ko&gl=KR&ceid=KR%3Ako"]
+    [
+      "한국경제",
+      "경제·금융",
+      "https://www.hankyung.com/feed/economy"
+    ],
+    [
+      "연합뉴스 경제",
+      "경제·금융",
+      "https://www.yna.co.kr/rss/economy.xml"
+    ],
+    [
+      "한국은행",
+      "경제·금융",
+      "https://www.bok.or.kr/portal/bbs/P0000559/news.rss"
+    ],
+    [
+      "Reuters",
+      "경제·금융",
+      "https://news.google.com/rss/search?q=site%3Areuters.com+economy+OR+markets&hl=en&gl=US&ceid=US%3Aen"
+    ],
+    [
+      "CNBC",
+      "경제·금융",
+      "https://www.cnbc.com/id/100003114/device/rss/rss.html"
+    ],
+    [
+      "Financial Times",
+      "경제·금융",
+      "https://www.ft.com/rss/home/international"
+    ],
+    [
+      "The Verge",
+      "AI·테크",
+      "https://www.theverge.com/rss/index.xml"
+    ],
+    [
+      "TechCrunch",
+      "AI·테크",
+      "https://techcrunch.com/feed/"
+    ],
+    [
+      "Ars Technica",
+      "AI·테크",
+      "https://arstechnica.com/feed/"
+    ],
+    [
+      "OpenAI",
+      "AI·테크",
+      "https://openai.com/news/rss.xml"
+    ],
+    [
+      "Google Blog",
+      "AI·테크",
+      "https://blog.google/rss/"
+    ],
+    [
+      "Microsoft Blog",
+      "AI·테크",
+      "https://blogs.microsoft.com/feed/"
+    ],
+    [
+      "Meta Newsroom",
+      "AI·테크",
+      "https://about.fb.com/news/feed/"
+    ],
+    [
+      "Apple Newsroom",
+      "AI·테크",
+      "https://www.apple.com/newsroom/rss-feed.rss"
+    ],
+    [
+      "Lenny's Newsletter",
+      "프로덕트·비즈니스",
+      "https://www.lennysnewsletter.com/feed"
+    ],
+    [
+      "Stratechery",
+      "프로덕트·비즈니스",
+      "https://stratechery.com/feed/"
+    ],
+    [
+      "Product Talk",
+      "프로덕트·비즈니스",
+      "https://www.producttalk.org/feed/"
+    ],
+    [
+      "GeekNews",
+      "프로덕트·비즈니스",
+      "https://news.hada.io/rss/news"
+    ],
+    [
+      "NHK",
+      "Japan Today",
+      "https://www3.nhk.or.jp/rss/news/cat5.xml"
+    ],
+    [
+      "日経新聞",
+      "Japan Today",
+      "https://news.google.com/rss/search?q=site%3Anikkei.com+&hl=ja&gl=JP&ceid=JP%3Aja"
+    ],
+    [
+      "ITmedia NEWS",
+      "Japan Today",
+      "https://rss.itmedia.co.jp/rss/2.0/news_bursts.xml"
+    ],
+    [
+      "Impress Watch",
+      "Japan Today",
+      "https://www.watch.impress.co.jp/data/rss/1.0/ipw/feed.rdf"
+    ],
+    [
+      "東洋経済オンライン",
+      "Japan Today",
+      "https://toyokeizai.net/list/feed/rss"
+    ],
+    [
+      "Yahoo!ニュース Japan",
+      "Japan Today",
+      "https://news.yahoo.co.jp/rss/topics/business.xml"
+    ],
+    [
+      "NHK",
+      "Japan Today",
+      "https://www3.nhk.or.jp/rss/news/cat1.xml"
+    ],
+    [
+      "Yahoo!ニュース Japan",
+      "Japan Today",
+      "https://news.yahoo.co.jp/rss/topics/it.xml"
+    ],
+    [
+      "日経新聞",
+      "Japan Today",
+      "https://www.nikkei.com/rss/top.rdf"
+    ]
   ]
 }

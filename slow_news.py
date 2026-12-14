@@ -10,7 +10,7 @@ import hashlib
 
 ROOT = Path(__file__).resolve().parent
 KST = dt.timezone(dt.timedelta(hours=9))
-CATEGORIES = ['국제정세','경제·금융','AI·테크','프로덕트·비즈니스','예술·문화','인문학·사회','부동산·주거']
+CATEGORIES = ['경제·금융', 'AI·테크', '프로덕트·비즈니스', 'Japan Today']
 class Plain(HTMLParser):
     def __init__(self): super().__init__(); self.parts=[]
     def handle_data(self, data): self.parts.append(data)
@@ -31,7 +31,7 @@ def fetch_feed(feed, day):
             raw=response.read(4_000_001)
         if len(raw)>4_000_000: raise ValueError('feed too large')
         parsed=feedparser.parse(raw)
-        if not parsed.entries and parsed.bozo: raise ValueError('invalid feed')
+        if not parsed.version or (not parsed.entries and parsed.bozo): raise ValueError('invalid feed')
         rows=[]
         for entry in parsed.entries[:250]:
             stamp=entry.get('published_parsed') or entry.get('created_parsed')
@@ -39,10 +39,14 @@ def fetch_feed(feed, day):
             published=dt.datetime.fromtimestamp(calendar.timegm(stamp),dt.timezone.utc).astimezone(KST)
             if published.date()!=day: continue
             title=clean(entry.get('title')); summary=clean(entry.get('summary')); link=entry.get('link','')
-            if not title or len(summary)<35 or not safe_url(link): continue
+            content=' '.join(clean(v.get('value')) for v in entry.get('content',[]) if isinstance(v,dict))
+            if len(content)>len(summary): summary=content
+            if 'news.google.com' in urlsplit(url).hostname: continue  # Search headlines alone are not enough evidence
+            if normalize(summary)==normalize(title): continue
+            if not title or len(summary)<65 or not safe_url(link): continue
             source=clean(entry.get('source',{}).get('title')) or name
-            rows.append(dict(id=hashlib.sha256(link.encode()).hexdigest()[:16],category=category,source=source,url=link,published_at=published.isoformat(),title=title[:250],description=summary[:700]))
-        print(f'{name}: {len(rows)} candidates',flush=True)
+            rows.append(dict(id=hashlib.sha256(link.encode()).hexdigest()[:16],category=category,source=source,url=link,published_at=published.isoformat(),title=title[:250],description=summary[:1800]))
+        print(f'{name}: RSS parsed ({len(parsed.entries)} entries), {len(rows)} eligible candidates',flush=True)
         return rows,True
     except Exception as exc:
         print(f'{name}: unavailable ({type(exc).__name__})',file=sys.stderr); return [],False
@@ -54,7 +58,16 @@ def shortlist(rows, limit):
         t=normalize(r['title'])
         if r['id'] in ids or any(SequenceMatcher(None,t,s).ratio()>=.88 for s in titles): continue
         ids.add(r['id']); titles.append(t); unique.append(r)
-    buckets={c:[r for r in unique if r['category']==c] for c in CATEGORIES}
+    # Round-robin across publishers as well as categories; one busy feed cannot monopolize candidates.
+    buckets={}
+    for c in CATEGORIES:
+        sources={}
+        for r in unique:
+            if r['category']==c: sources.setdefault(r['source'],[]).append(r)
+        buckets[c]=[]
+        while any(sources.values()):
+            for items in sources.values():
+                if items: buckets[c].append(items.pop(0))
     result=[]
     while len(result)<limit and any(buckets.values()):
         for c in CATEGORIES:
@@ -81,16 +94,30 @@ def edit(rows, model):
     return json.loads(text)
 
 def validate(output, rows):
-    if not isinstance(output,list) or not 1<=len(output)<=7: raise ValueError('expected 1–7 stories')
+    if not isinstance(output,list) or not 1<=len(output)<=6: raise ValueError('expected 1–6 stories')
     by_id={r['id']:r for r in rows}; used=set(); result=[]
     for item in output:
         if not isinstance(item,dict): raise ValueError('invalid item')
         id=item.get('id'); cat=item.get('category'); title=item.get('title'); summary=item.get('summary')
         if not isinstance(id,str) or id not in by_id or id in used or cat not in CATEGORIES: raise ValueError('invalid source or category')
-        if not isinstance(title,str) or not isinstance(summary,str) or not 1<=len(title)<=32 or not 30<=len(summary)<=105: raise ValueError('invalid article length')
+        if not isinstance(title,str) or not isinstance(summary,str) or not 1<=len(title)<=32 or not 60<=len(summary)<=140: raise ValueError('invalid article length')
         if not re.search('[가-힣]',title+summary) or any(ch in title+summary for ch in '\r\n<>'): raise ValueError('invalid article text')
         used.add(id); r=by_id[id]
+        if (cat=='Japan Today') != (r['category']=='Japan Today'): raise ValueError('invalid Japan source')
+        if cat=='Japan Today' and any(a['category']==cat for a in result): raise ValueError('maximum one Japan story')
         result.append(dict(category=cat,title=title,summary=summary,source=r['source'],url=r['url'],published_at=r['published_at']))
+    # Conservative estimate for the 698px-wide 21px Korean body text area.
+    import math
+    import unicodedata
+    def lines(text, width):
+        units=sum(1 if unicodedata.east_asian_width(ch) in ('F','W','A') else .65 for ch in text)
+        return max(1,math.ceil(units/width))
+    def height(a): return max(126,46+30*lines(a['title'],28)+28*lines(a['summary'],31))
+    while len(result)>1 and sum(map(height,result))>860:
+        counts={c:sum(a['category']==c for a in result) for c in CATEGORIES}
+        choices=[i for i,a in enumerate(result) if a['category']!='Japan Today' and counts[a['category']]>1] or [i for i,a in enumerate(result) if a['category']!='Japan Today']
+        if not choices: break
+        result.pop(choices[-1])
     return sorted(result,key=lambda x:CATEGORIES.index(x['category']))
 
 def render(edition, out):
